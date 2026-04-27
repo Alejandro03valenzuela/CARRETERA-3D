@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Panamericana Chincha - Curvas PRO</title>
+<style>
+  body { margin:0; overflow:hidden; }
+</style>
+</head>
+<body>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+
+// ===== ESCENA =====
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fd3ff);
+
+// ===== CÁMARA (DESDE ARRIBA) =====
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 10000);
+camera.position.set(0,200,200);
+
+// ===== RENDER =====
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// ===== LUCES =====
+scene.add(new THREE.DirectionalLight(0xffffff,1.2));
+scene.add(new THREE.AmbientLight(0xffffff,0.6));
+
+// ===== PISO =====
+const ground = new THREE.Mesh(
+  new THREE.BoxGeometry(5000, 5, 5000),
+  new THREE.MeshLambertMaterial({ color:0xc2a36b })
+);
+ground.position.y = -2.5;
+scene.add(ground);
+
+// ===== CURVA DE CARRETERA =====
+const curve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0,0,-2000),
+  new THREE.Vector3(200,0,-1000),
+  new THREE.Vector3(-200,0,0),
+  new THREE.Vector3(300,0,1000),
+  new THREE.Vector3(0,0,2000)
+]);
+
+// ===== GEOMETRÍA DE CARRETERA =====
+const roadGeometry = new THREE.TubeGeometry(curve, 200, 20, 20, false);
+const roadMaterial = new THREE.MeshLambertMaterial({ color:0x2b2b2b });
+const road = new THREE.Mesh(roadGeometry, roadMaterial);
+scene.add(road);
+
+// ===== LINEAS CENTRALES =====
+const points = curve.getPoints(200);
+for(let i=0;i<points.length;i+=5){
+  let line = new THREE.Mesh(
+    new THREE.BoxGeometry(2,0.5,10),
+    new THREE.MeshBasicMaterial({ color:0xffff00 })
+  );
+
+  line.position.copy(points[i]);
+  line.position.y = 2;
+  scene.add(line);
+}
+
+// ===== CIUDAD =====
+for(let i=0;i<200;i++){
+  let h = Math.random()*60+20;
+
+  let building = new THREE.Mesh(
+    new THREE.BoxGeometry(40,h,40),
+    new THREE.MeshLambertMaterial({ color:0xb0b0b0 })
+  );
+
+  building.position.set(
+    Math.random()*2000-1000,
+    h/2,
+    Math.random()*4000-2000
+  );
+
+  scene.add(building);
+}
+
+// ===== CONTROLES =====
+let keys = {};
+let velocity = new THREE.Vector3();
+
+// teclado
+document.addEventListener("keydown", e => keys[e.key.toLowerCase()] = true);
+document.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+
+// zoom
+document.addEventListener("wheel", e=>{
+  camera.position.y += e.deltaY * 0.2;
+  camera.position.y = Math.max(50, Math.min(500, camera.position.y));
+});
+
+// ===== MOVIMIENTO MEJORADO =====
+function move(){
+
+  let speed = keys["shift"] ? 10 : 5;
+
+  if(keys["w"]) velocity.z -= speed;
+  if(keys["s"]) velocity.z += speed;
+  if(keys["a"]) velocity.x -= speed;
+  if(keys["d"]) velocity.x += speed;
+
+  velocity.multiplyScalar(0.85);
+
+  camera.position.add(velocity);
+
+  // SIEMPRE mirar hacia abajo
+  camera.lookAt(camera.position.x, 0, camera.position.z);
+}
+
+// ===== LOOP =====
+function animate(){
+  requestAnimationFrame(animate);
+  move();
+  renderer.render(scene,camera);
+}
+
+animate();
+
+// ===== RESPONSIVE =====
+window.addEventListener("resize", ()=>{
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+</script>
+
+</body>
+</html>
